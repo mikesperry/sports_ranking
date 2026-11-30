@@ -10,7 +10,8 @@ import os
 
 def _get_current_wolfe_scores(sport):
     if sport == 'CFB':
-        url = 'http://prwolfe.bol.ucla.edu/cfootball/scores.htm'
+        # url = 'http://prwolfe.bol.ucla.edu/cfootball/scores.htm'
+        url = 'http://wolferatings.com/scores.htm'
     elif sport == 'CMBB':
         url = 'http://prwolfe.bol.ucla.edu/cbasketball/scores.htm'
     else:
@@ -19,7 +20,8 @@ def _get_current_wolfe_scores(sport):
 
     
     soup = _ru.cleanhtml(url)
-    games = soup.findAll("pre")
+
+    games = soup.find_all("pre")
     if len(games) != 1:
         print("the format has changed!")
     game = ''
@@ -36,7 +38,9 @@ def _get_current_wolfe_scores(sport):
         df = df.drop(df.index[[0, 1, 2, 3, len(df)-1]])
     df = df.reset_index(drop=True)
 
-    df = df.rename(columns={"<pre>": "gm_str"})
+
+    df = df.rename(columns={df.columns[0]: "gm_str"})
+
     # next line is important for aligntment of the file, and must be done first!
     df["gm_str"] = df["gm_str"].str.replace('amp;', '')
     # remove games in progress
@@ -54,6 +58,23 @@ def _get_saved_wolfe_scores(sport, year):
     if year == 2019:
         seasonfile = sport + '_scores\\' + sport + str(year) + 'WeekCurrent.txt'
         print("Using the current file")
+    seasonfile = os.path.abspath(os.path.join(os.path.dirname( __file__ ), '..',seasonfile))
+    df = pd.read_table(seasonfile, header=None)
+    df = df.rename(columns={0: "gm_str"})
+    # next line is important for aligntment of the file, and must be done first!
+    df["gm_str"] = df["gm_str"].str.replace('amp;', '')
+    # remove games in progress
+    df = df[df["gm_str"].str[37:40].str.lower().str.strip() != 'xx']
+    df = df[df["gm_str"].str[68:71].str.lower().str.strip() != 'xx']
+    df = df.reset_index(drop=True)
+    
+    return df
+
+
+def _get_saved_futbol_scores(sport, year=2026):
+    print('hard coded for futbol')
+    sport = 'futbol'
+    seasonfile = sport + '\\' + sport + str(year) + 'WeekFinal.txt'
     seasonfile = os.path.abspath(os.path.join(os.path.dirname( __file__ ), '..',seasonfile))
     df = pd.read_table(seasonfile, header=None)
     df = df.rename(columns={0: "gm_str"})
@@ -110,8 +131,11 @@ def _wolfe_scores(sport, year):
     """
     if year == "current":
         df = _get_current_wolfe_scores(sport)
+    elif sport == 'futbol':
+        df = _get_saved_futbol_scores(sport, year)
     else:
         df = _get_saved_wolfe_scores(sport, year)
+
     df = _parse_wolfe_text(df)
 
     return df
@@ -141,4 +165,4 @@ def get_scores(sport, year):
 
 
 if __name__ == "__main__":
-    df = get_scores("CFB","2014")
+    df = get_scores("futbol","2026")

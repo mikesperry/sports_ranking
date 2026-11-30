@@ -1,6 +1,24 @@
 
-import urllib.request as _urlr
 from bs4 import BeautifulSoup as _bs4
+from urllib.request import Request, urlopen
+
+
+
+
+import requests
+
+
+def sportsrefdata(url):
+    headers = {"User-Agent": "Mozilla/5.0"}
+    f = requests.get(url, headers=headers)
+    print(f.text)
+    
+    bsoup = _bs4(f.text, "lxml")
+    # kill all script and style elements
+    for script in bsoup(["style"], ["script"]):
+        script.extract()    # rip it out
+    print('CURSE 403!!!!!!!!!!!!!!!!!!!!!!!')
+    return bsoup
 
 
 def cleanhtml(url):
@@ -13,7 +31,12 @@ def cleanhtml(url):
     Returns:
         bsoup: a BeautifulSoup object with the pages contents
     """
-    html = _urlr.urlopen(url).read()
+    req = Request(
+        url=url, 
+        headers={'User-Agent': 'XYZ/5.0',
+                 'cookie': "stathead_type"}
+        )
+    html = urlopen(req).read()
     bsoup = _bs4(html, "lxml")
     # kill all script and style elements
     for script in bsoup(["style"], ["script"]):
