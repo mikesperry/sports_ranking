@@ -25,7 +25,6 @@ def test_run_rankings():
 if __name__ == "__main__":
     trr = test_run_rankings()
     #trr.print_games()
-    trr.print_teams()
 
 
     

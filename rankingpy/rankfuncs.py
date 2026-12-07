@@ -13,7 +13,12 @@ import math as m
 
 import wolfeparser as _wp
 import dijkstra as dij
+import FBrefReader as _fbrr
+import IntFutReader as _ifr
 
+
+
+it_cnt = 5000
 
 
 def timeDif (x, y):
@@ -36,7 +41,8 @@ C0 = 0.0
 C1 = 2.0
 C2 = 1.0
 C3 = 1.0
-C4 = 0.15
+# C4 = 0.15
+C4 = 1/15
 C5 = 2.0
 C6 = 1.0
 #C7 = 0.01 or 0.0
@@ -50,7 +56,7 @@ def rate(aR, oN, oR, w, l, t, num, wp, lp, tp):
     Args:
         aR: average rating accros connected teams
         oN: opponents strength adjusted:   oppoenetns sum(Rating)*sum(SOS)
-        oR: opponent rating
+        oR: opponent rating aka strength of schedule
         w: wins
         l: losses
         num: number of games played
@@ -82,7 +88,7 @@ def rate(aR, oN, oR, w, l, t, num, wp, lp, tp):
     
     #regular rating
     rating = ((1.0 / (aR)) *
-              ((C0 + C1*oN / oR + C2*((w - l) / 2.0) + C3*oR + num*(C4*((wp + lp)))) /
+              ((C0 + C1*oN / oR + C2*((w - l) / 2.0) + C3*oR + num*(C4*((wp + lp + tp)))) /
                (C5 + num*(C6))))
     
     
@@ -128,8 +134,10 @@ class Team:
         self.sos = 0.5
         self.sosw = 0.5
         self.sosl = 0.5
+        self.sost = 0.5
         self.wpts = 0.5
         self.lpts = 0.5
+        self.tpts = 0.5
         self.pf = 0.0
         self.pa = 0.0
         self.sco = 0.0
@@ -149,12 +157,19 @@ class Team:
         self.opponents = tp
         
     def set_df(self, df):
+        # print('\ndf: ', df)
         self.gamedf = df
         self.gamedf.copy(deep=True)
-        self.gamedf['pf'] = np.where(self.gamedf["home_team"]==self.name, self.gamedf["home_score"], self.gamedf["away_score"])
-        self.gamedf['pa'] = np.where(self.gamedf["home_team"]==self.name, self.gamedf["away_score"], self.gamedf["home_score"])
-        self.gamedf['opponent'] = np.where(self.gamedf["home_team"]==self.name, self.gamedf["away_team"], self.gamedf["home_team"])
-        self.gamedf['gof_share'] = np.where(self.gamedf["home_team"]==self.name, self.gamedf["gof"], 1-self.gamedf["gof"])
+        if 'home_team' in df.columns:
+            self.gamedf['pf'] = np.where(self.gamedf["home_team"]==self.name, self.gamedf["home_score"], self.gamedf["away_score"])
+            self.gamedf['pa'] = np.where(self.gamedf["home_team"]==self.name, self.gamedf["away_score"], self.gamedf["home_score"])
+            self.gamedf['opponent'] = np.where(self.gamedf["home_team"]==self.name, self.gamedf["away_team"], self.gamedf["home_team"])
+            self.gamedf['gof_share'] = np.where(self.gamedf["home_team"]==self.name, self.gamedf["gof"], 1-self.gamedf["gof"])
+        else:
+            self.gamedf['pf'] = np.where(self.gamedf["away_team"]==self.name, self.gamedf["away_score"], self.gamedf["home_score"])
+            self.gamedf['pa'] = np.where(self.gamedf["away_team"]==self.name, self.gamedf["home_score"], self.gamedf["away_score"])
+            self.gamedf['opponent'] = np.where(self.gamedf["away_team"]==self.name, self.gamedf["home_team"], self.gamedf["away_team"])
+            self.gamedf['gof_share'] = np.where(self.gamedf["away_team"]==self.name, 1-self.gamedf["gof"], self.gamedf["gof"])
         return self.gamedf
 
     def return_bins(self, ooe):
@@ -192,7 +207,7 @@ class Season:
     def _set_sport(self):
         # print("What sport would you like to run (CFB, CMBB, NFL)?")
         # the_sport = input("")
-        the_sport = 'futbol'
+        the_sport = 'IntFut'
         return the_sport
 
     def _set_year(self):
@@ -360,9 +375,9 @@ class Season:
                     wl = (game[1]['opponent'],opprating)
                 l+=1
             elif game[1]['pa'] ==  game[1]['pf']:
-                #tie treated as half win and half loss
-                sosw += opprating/2
-                sosl += opprating/2
+                #NOT ANYMORE tie treated as half win and half loss
+                # sosw += opprating/2
+                # sosl += opprating/2
                 sost += opprating
 
                 if opprating > bt[1]:
@@ -386,32 +401,60 @@ class Season:
                 bw = bt
             if l==0:
                 wl = wt
-        w_eff = (w+t/2)
-        l_eff = (l+t/2)
+        w_eff = w
+        l_eff = l
         t_eff = t
 
         if len_gp != w+l+t:
             #this is nothing but a sanity check
             print('something is going wrong adding up wins and losses and ties')
-        if w==0:
+
+        if w==0 and l==0 and t==0:
+            print("why is there a team with no game?")
+
+        elif w==0 and l==0:
+            bw = bt
+            wl = wt
+            sosw = wl[1]
+            sosl = bw[1]
+            sost /=t_eff
+
+        elif w==0 and t==0:
             bw = wl
             sosw = wl[1]
             sosl /=l_eff
+            sost = wl[1]
+            
+        elif t==0 and l==0:
+            wl = bw
+            sosw /=w_eff
+            sosl = bw[1]
+            sost = wl[1]
+            
+        elif w==0:
+            bw = wl
+            sosw = wl[1]
+            sosl /=l_eff
+            sost /=t_eff
         elif l==0:
             wl = bw
             sosl = bw[1]
             sosw /=w_eff
-        elif w == 0 and l == 0:
-            print('this team hasnt played so i guess we have to handle that now')
+            sost /=t_eff
+        elif t==0:
+            sosw /=w_eff
+            sosl /=l_eff
+            sost = (bw[1]+wl[1])/2
+
         else:
             sosw /=w_eff
             sosl /=l_eff
             sost /=t_eff
 
-        l_over_len_pg = ((1.0+l_eff)/(2.0+len_gp))
-        w_over_len_pg = ((1.0+w_eff)/(2.0+len_gp))
-        t_over_len_pg = ((1.0+t_eff)/(2.0+len_gp))
-
+        w_over_len_pg = ((1.0+w_eff)/(3.0+len_gp))
+        l_over_len_pg = ((1.0+l_eff)/(3.0+len_gp))
+        t_over_len_pg = ((1.0+t_eff)/(3.0+len_gp))
+        
 
         #try tempering these values in different ways
         wpts = l_over_len_pg*sosw + w_over_len_pg*bw[1]
@@ -420,12 +463,12 @@ class Season:
 
 
         #further refinements to try to rankings
-        wp = 2.0*w_over_len_pg*wpts
-        lp = 2.0*l_over_len_pg*lpts
-        tp = 2.0*t_over_len_pg*tpts
+        # wp = 2.0*w_over_len_pg*wpts
+        # lp = 2.0*l_over_len_pg*lpts
+        # tp = 2.0*t_over_len_pg*tpts
         
 
-        rating = rate(self._ar[self._odd_or_even], onorm, sos, w_eff, l_eff, t_eff, len_gp, wp, lp, tp)
+        rating = rate(self._ar[self._odd_or_even], onorm, sos, w_eff, l_eff, t_eff, len_gp, wpts, lpts, tpts)
         sos /=len_gp
         onorm /=len_gp
 
@@ -435,11 +478,14 @@ class Season:
         self.teams[team].sos = sos
         self.teams[team].sosw = sosw
         self.teams[team].sosl = sosl
+        self.teams[team].sost = sost
         self.teams[team].wpts = wpts
         self.teams[team].lpts = lpts
+        self.teams[team].tpts = tpts
         self.teams[team].onorm = onorm
         self.teams[team].bw = bw
         self.teams[team].wl = wl
+        self.teams[team].gp = len_gp
         self.teams[team].wins = w
         self.teams[team].loses = l
         self.teams[team].ties = t
@@ -463,7 +509,7 @@ class Season:
         team_list = list(self.teams)
         rnk_outpts = [0]*len(team_list)
         done_cntr = 0
-        while (rank_diff > 1.0e-15 and interation_counter<10000 and rank_diff !=0.0) and done_cntr<25:
+        while (rank_diff > 1.0e-15 and interation_counter<it_cnt and rank_diff !=0.0) and done_cntr<25:
             x = datetime.now()
             interation_counter += 1
             rd = 0.0
@@ -492,7 +538,7 @@ class Season:
             rank_diff = rd
             if end_con:
                 rank_diff = 0.0
-            if ((rank_diff < 1.0e-12 or  interation_counter>100000) or rank_diff ==0.0):
+            if ((rank_diff < 1.0e-12 or  interation_counter>it_cnt) or rank_diff ==0.0):
                 done_cntr += 1
             else:
                 done_cntr = 0
@@ -501,33 +547,39 @@ class Season:
             #timeDif(x, z)
         #set the any team properties that weren't already set
         rd = 0.0
-       # for i in range(2):
-       #     for team in self.teams:
-       #         rnk, rnkdff = self._team_rank_loop(team, True)
-       #         self._ar[self._even_or_odd] += rnk
-       #         rd += rnkdff
-       #     print(('last',rd, self._ar[self._even_or_odd]/lt,self.teams[rtm].ratingbin))
-        teamsdf = pd.DataFrame(columns=('name','rating','sos','onorm','w','l','sosw','sosl','bwop','bw','wlop','wl','wpts','lpts'), index=range(0, lt))
+        # for i in range(2):
+        #     for team in self.teams:
+        #         rnk, rnkdff = self._team_rank_loop(team, True)
+        #         self._ar[self._even_or_odd] += rnk
+        #         rd += rnkdff
+        #     print(('last',rd, self._ar[self._even_or_odd]/lt,self.teams[rtm].ratingbin))
+        teamsdf = pd.DataFrame(columns=('name','rating','sos','onorm','gp','w','l','t',
+                                        'sosw','sosl','sost','bwop','bw','wlop','wl',
+                                        'wpts','lpts','tpts'), index=range(0, lt))
         n = 0
         for team in self.teams:
             teamsdf.loc[n,'name'] = self.teams[team].name
             teamsdf.loc[n,'rating'] = self.teams[team].rating
             teamsdf.loc[n,'sos'] = self.teams[team].sos
             teamsdf.loc[n,'onorm'] = self.teams[team].onorm
+            teamsdf.loc[n,'gp'] = self.teams[team].gp
             teamsdf.loc[n,'w'] = self.teams[team].wins
             teamsdf.loc[n,'l'] = self.teams[team].loses
+            teamsdf.loc[n,'t'] = self.teams[team].ties
             teamsdf.loc[n,'sosw'] = self.teams[team].sosw
             teamsdf.loc[n,'sosl'] = self.teams[team].sosl
+            teamsdf.loc[n,'sost'] = self.teams[team].sost
             teamsdf.loc[n,'bwop'] = self.teams[team].bw[0]
             teamsdf.loc[n,'bw'] = self.teams[team].bw[1]
             teamsdf.loc[n,'wlop'] = self.teams[team].wl[0]
             teamsdf.loc[n,'wl'] = self.teams[team].wl[1]
             teamsdf.loc[n,'wpts'] = self.teams[team].wpts
             teamsdf.loc[n,'lpts'] = self.teams[team].lpts
+            teamsdf.loc[n,'tpts'] = self.teams[team].tpts
             n = n+1
-        for dkeys in ['rating','sos','onorm','sosw','sosl','bw','wl','wpts','lpts']:
+        for dkeys in ['rating','sos','onorm','sosw','sosl','sost','bw','wl','wpts','lpts','tpts']:
             teamsdf[dkeys] = teamsdf[dkeys].astype(float)
-        for dkeys in ['w','l']:
+        for dkeys in ['w','l','t']:
             teamsdf[dkeys] = teamsdf[dkeys].astype(int)
         teamsdf['rank'] = teamsdf['rating'].rank(ascending=0)
         teamsdf['sos_rank'] = teamsdf['sos'].rank(ascending=0)
@@ -599,7 +651,15 @@ class Season:
 
 
     def _set_season(self):
-        df = _wp.get_scores(self._sport, self._year)
+        if self._sport == 'CFB':
+            df = _wp.get_scores(self._sport, self._year)
+        elif self._sport == 'IntFut':
+            df = _ifr._get_futbol_scores() 
+            df = df[df["date"] > pd.to_datetime('2021-11-27')]
+            # df = df[df["date"] < pd.to_datetime('2006-12-31')]
+        else:
+            df = _fbrr._get_futbol_scores()
+            df = _fbrr._parse_fb_text(df)
         df['gof'] = df['away_score'].combine(df['home_score'], func=self._gof)
         teams = self._scores_to_teams(df)
         tg = []
@@ -644,7 +704,7 @@ class Season:
         self.rnk_std = teamsdf['rating'].std()
         
         tc = self._power_indexer()
-        print(tc)
+        # print(tc)
         return teamsdf
 
     def print_games(self):
