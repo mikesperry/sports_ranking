@@ -15,6 +15,7 @@ import wolfeparser as _wp
 import dijkstra as dij
 import FBrefReader as _fbrr
 import IntFutReader as _ifr
+import ClubFutReader as _cfr
 
 
 
@@ -207,6 +208,7 @@ class Season:
     def _set_sport(self):
         # print("What sport would you like to run (CFB, CMBB, NFL)?")
         # the_sport = input("")
+        # the_sport = 'ClubFut'
         the_sport = 'IntFut'
         return the_sport
 
@@ -654,10 +656,19 @@ class Season:
         if self._sport == 'CFB':
             df = _wp.get_scores(self._sport, self._year)
         elif self._sport == 'IntFut':
-            df = _ifr._get_futbol_scores() 
-            df = df[df["date"] > pd.to_datetime('2021-11-27')]
-            # df = df[df["date"] < pd.to_datetime('2006-12-31')]
-        else:
+            df = _ifr._get_futbol_scores()
+            
+            # strip out teams with low number of games played
+            # df = _ifr.drop_low_play_names(df)
+            
+            # start date
+            df = df[df["date"] >= pd.to_datetime('2025-02-19')]
+            # end date
+            # df = df[df["date"] <= pd.to_datetime('2026-07-19')]
+        elif self._sport == 'ClubFut':
+            df = _cfr._get_futbol_scores()
+            print('got club futbol scores')
+        elif self._sport == 'FBref':
             df = _fbrr._get_futbol_scores()
             df = _fbrr._parse_fb_text(df)
         df['gof'] = df['away_score'].combine(df['home_score'], func=self._gof)

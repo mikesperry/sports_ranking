@@ -10,7 +10,7 @@ import teamnametesting as _tnt
 
 
 def _get_futbol_scores():
-    futbol_path = 'C:\\Users\\Mike\\GitLab\\sports_rankings\\International_football'
+    futbol_path = 'C:\\Users\\Mike\\GitLab\\sports_rankings\\International_football\\women'
     substr1 = 'results'
 
     leauge_scores = []
@@ -81,6 +81,101 @@ def _get_futbol_scores():
 #             df.ix[df["home_team"] == nyms[n+1][0], "home_team"] = nyms[0][0]
 
 #     return df
+
+
+
+low_play_list = ['Ambazonia',
+ 'Andalusia',
+ 'Arameans Suryoye',
+ 'Artsakh',
+ 'Asturias',
+ 'Barawa',
+ 'Biafra',
+ 'Brittany',
+ 'Canary Islands',
+ 'Canton Ticino',
+ 'Cascadia',
+ 'Central Spain',
+ 'Chameria',
+ 'Chechnya',
+ 'Cilento',
+ 'Corsica',
+ 'County of Nice',
+ 'Crimean Tatars',
+ 'Darfur',
+ 'Donetsk PR',
+ 'Délvidék',
+ 'East Turkestan',
+ 'Elba Island',
+ 'Felvidék',
+ 'Franconia',
+ 'Galicia',
+ 'Gozo',
+ 'Găgăuzia',
+ 'Hmong',
+ 'Kabylia',
+ 'Kernow',
+ 'Kiribati',
+ 'Kurdistan',
+ 'Kárpátalja',
+ 'Luhansk PR',
+ 'Madrid',
+ 'Manchukuo',
+ 'Marshall Islands',
+ 'Matabeleland',
+ 'Micronesia',
+ 'Niue',
+ 'Palau',
+ 'Parishes of Jersey',
+ 'Quebec',
+ 'Republic of St. Pauli',
+ 'Romani people',
+ 'Rouet-Provence',
+ 'Ryūkyū',
+ 'Saarland',
+ 'Saint Barthélemy',
+ 'Saint Helena',
+ 'Saint Pierre and Miquelon',
+ 'Sark',
+ 'Saugeais',
+ 'Sealand',
+ 'Seborga',
+ 'Silesia',
+ 'Somaliland',
+ 'South Yemen',
+ 'Surrey',
+ 'Two Sicilies',
+ 'United Koreans in Japan',
+ 'Vatican City',
+ 'West Papua',
+ 'Western Sahara',
+ 'Yorkshire',
+ 'Yoruba Nation',
+ 'Panjab',
+ 'Tibet',
+ 'Western Armenia',
+ 'South Ossetia',
+ 'Ellan Vannin',
+ 'Chagos Islands',
+ 'Tamil Eelam',
+ 'Székely Land',
+ 'Abkhazia',
+ 'Raetia',
+ 'Monaco',
+ 'Occitania',
+ 'Provence',
+ 'Sápmi',
+ 'Padania',
+ 'Iraqi Kurdistan',
+ 'Northern Cyprus'
+ ]
+
+
+def drop_low_play_names(df):
+    df = df[~df['away_team'].isin(low_play_list)]
+    df = df[~df['home_team'].isin(low_play_list)]
+    return df
+
 
 
 if __name__ == "__main__":

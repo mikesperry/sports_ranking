@@ -9,8 +9,11 @@ import pandas as pd
 import teamnametesting as _tnt
 
 
+
+
+
 def _get_futbol_scores():
-    futbol_path = 'C:\\Users\\Mike\\GitLab\\sports_rankings\\sub_Futbol'
+    futbol_path = 'C:\\Users\\Mike\\GitLab\\sports_rankings\\Futbol'
     substr1 = 'Youth'
     # substr2 = '2024-2025_Champions_League'
     substr2 = '2025'
@@ -84,7 +87,6 @@ def _parse_fb_text(df, resolve_pks=False):
             df.ix[df["home_team"] == nyms[n+1][0], "home_team"] = nyms[0][0]
 
     return df
-
 
 if __name__ == "__main__":
     df = _get_futbol_scores()
